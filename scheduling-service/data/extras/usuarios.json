@@ -1,0 +1,5 @@
+[
+  { "id": "USR-01", "nombre": "Camila Rojas (secretaria, ficticia)", "rol": "secretaria", "centro_id": "CEN-01" },
+  { "id": "USR-02", "nombre": "Daniela Soto (secretaria, ficticia)", "rol": "secretaria", "centro_id": "CEN-01" },
+  { "id": "USR-03", "nombre": "Patricia Vidal (jefa del centro, ficticia)", "rol": "jefa", "centro_id": "CEN-01" }
+]

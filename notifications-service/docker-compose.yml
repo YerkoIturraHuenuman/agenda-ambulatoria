@@ -1,0 +1,45 @@
+name: notifications-service
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: 4202
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${DB_USER:-notifications}
+  DB_NAME: ${DB_NAME:-notifications}
+  SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+  JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY}
+  JWT_PUBLIC_KEY_PREVIOUS: ${JWT_PUBLIC_KEY_PREVIOUS:-}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  REFERENCE_NOW: ${REFERENCE_NOW:-2026-12-16T12:00:00}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-notifications}
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: ${DB_NAME:-notifications}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - notifications_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3002}:4202"
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+volumes:
+  notifications_pgdata:

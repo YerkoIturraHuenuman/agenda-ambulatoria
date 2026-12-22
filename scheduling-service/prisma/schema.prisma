@@ -1,0 +1,219 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/shared/infrastructure/database/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Region {
+  code Int    @id @map("id_region") @db.SmallInt
+  name String
+
+  centers Center[]
+
+  @@map("regions")
+}
+
+model Commune {
+  code Int    @id @map("id_commune")
+  name String
+
+  centers Center[]
+
+  @@map("communes")
+}
+
+model Center {
+  id          String @id @map("id_center")
+  name        String
+  deisCode    String @unique @map("deis_code")
+  regionCode  Int    @map("id_region") @db.SmallInt
+  communeCode Int    @map("id_commune")
+
+  region  Region  @relation(fields: [regionCode], references: [code])
+  commune Commune @relation(fields: [communeCode], references: [code])
+
+  @@map("centers")
+}
+
+model Specialty {
+  code Int    @id @map("id_specialty") @db.SmallInt
+  name String
+
+  professionals Professional[]
+  appointments  Appointment[]
+  slots         Slot[]
+
+  @@map("specialties")
+}
+
+model ClinicConsultation {
+  code Int    @id @map("id_clinic_consultation") @db.SmallInt
+  name String
+
+  appointments Appointment[]
+
+  @@map("clinic_consultations")
+}
+
+model IdentifierType {
+  code Int    @id @map("id_identifier_type") @db.SmallInt
+  name String
+
+  @@map("identifier_types")
+}
+
+model Role {
+  id   Int    @id @map("id_role") @db.SmallInt
+  name String @unique
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id             String  @id @map("id_user")
+  name           String
+  roleId         Int     @map("id_role") @db.SmallInt
+  centerId       String  @map("id_center")
+  active         Boolean @default(true)
+  accessCodeHash String? @map("access_code_hash")
+
+  role           Role    @relation(fields: [roleId], references: [id])
+  offersOffered  Offer[] @relation("OfferOfferedBy")
+  offersAnswered Offer[] @relation("OfferAnsweredBy")
+
+  @@map("users")
+}
+
+model Professional {
+  id            String @id @map("id_professional")
+  name          String
+  centerId      String @map("id_center")
+  specialtyCode Int    @map("id_specialty") @db.SmallInt
+  usualRoom     String @map("usual_room")
+
+  specialty    Specialty     @relation(fields: [specialtyCode], references: [code])
+  appointments Appointment[]
+  slots        Slot[]
+
+  @@map("professionals")
+}
+
+model Appointment {
+  id                   String   @id @default(dbgenerated("('CIT-'::text || lpad((nextval('appointments_seq'::regclass))::text, 4, '0'::text))")) @map("id_appointment")
+  centerId             String   @map("id_center")
+  professionalId       String   @map("id_professional")
+  room                 String
+  specialtyCode        Int      @map("id_specialty") @db.SmallInt
+  consultationTypeCode Int      @map("id_clinic_consultation") @db.SmallInt
+  patientId            String   @map("patient_id")
+  identifierType       Int      @map("id_identifier_type") @db.SmallInt
+  startsAt             DateTime @map("starts_at") @db.Timestamp(6)
+  durationMin          Int      @map("duration_min") @db.SmallInt
+
+  endsAt    DateTime? @default(dbgenerated("(starts_at + ((duration_min)::double precision * '00:01:00'::interval))")) @map("ends_at") @db.Timestamp(6)
+  status    String
+  origin    String    @default("schedule")
+  createdAt DateTime  @default(dbgenerated("(now() AT TIME ZONE 'America/Santiago'::text)")) @map("created_at") @db.Timestamp(6)
+  updatedAt DateTime  @default(dbgenerated("(now() AT TIME ZONE 'America/Santiago'::text)")) @map("updated_at") @db.Timestamp(6)
+
+  professional       Professional            @relation(fields: [professionalId], references: [id])
+  specialty          Specialty               @relation(fields: [specialtyCode], references: [code])
+  clinicConsultation ClinicConsultation      @relation(fields: [consultationTypeCode], references: [code])
+  slot               Slot?
+  transitions        AppointmentTransition[]
+
+  @@map("appointments")
+}
+
+model AppointmentTransition {
+  id            BigInt   @id @default(autoincrement()) @map("id_appointment_transition")
+  appointmentId String   @map("id_appointment")
+  from          String   @map("from_status")
+  to            String   @map("to_status")
+  userId        String   @map("id_user")
+  at            DateTime @db.Timestamp(6)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@map("appointment_transitions")
+}
+
+model Slot {
+  id                     BigInt    @id @default(autoincrement()) @map("id_slot")
+  appointmentId          String    @unique @map("id_appointment")
+  centerId               String    @map("id_center")
+  professionalId         String    @map("id_professional")
+  room                   String
+  specialtyCode          Int       @map("id_specialty") @db.SmallInt
+  startsAt               DateTime  @map("starts_at") @db.Timestamp(6)
+  endsAt                 DateTime  @map("ends_at") @db.Timestamp(6)
+  status                 String    @default("open")
+  releasedAt             DateTime  @map("released_at") @db.Timestamp(6)
+  releasedBy             String    @map("id_user_released_by")
+  recoveredAt            DateTime? @map("recovered_at") @db.Timestamp(6)
+  recoveredAppointmentId String?   @map("id_appointment_recovered")
+
+  appointment  Appointment  @relation(fields: [appointmentId], references: [id])
+  professional Professional @relation(fields: [professionalId], references: [id])
+  specialty    Specialty    @relation(fields: [specialtyCode], references: [code])
+  offers       Offer[]
+
+  @@map("slots")
+}
+
+model AttendanceHistory {
+  id          BigInt   @id @default(autoincrement()) @map("id_attendance_history")
+  patientId   String   @map("patient_id")
+  date        DateTime @db.Date
+  finalStatus String   @map("final_status")
+
+  @@unique([patientId, date, finalStatus])
+  @@map("attendance_history")
+}
+
+model Waitlist {
+  id             BigInt @id @default(autoincrement()) @map("id_waitlist")
+  patientId      String @map("patient_id")
+  identifierType Int    @map("id_identifier_type") @db.SmallInt
+  specialtyCode  Int    @map("id_specialty") @db.SmallInt
+  centerId       String @map("id_center")
+  priority       String
+
+  priorityRank Int?     @default(dbgenerated("CASE priority WHEN 'High'::text THEN 1 WHEN 'Medium'::text THEN 2 ELSE 3 END")) @map("priority_rank") @db.SmallInt
+  entryDate    DateTime @map("entry_date") @db.Date
+  status       String   @default("active")
+
+  offers Offer[]
+
+  @@unique([patientId, specialtyCode, centerId])
+  @@map("waitlist")
+}
+
+model Offer {
+  id         BigInt    @id @default(autoincrement()) @map("id_offer")
+  slotId     BigInt    @map("id_slot")
+  patientId  String    @map("patient_id")
+  waitlistId BigInt    @map("id_waitlist")
+  order      Int       @db.SmallInt
+  reason     String
+  response   String    @default("pending")
+  offeredAt  DateTime  @map("offered_at") @db.Timestamp(6)
+  offeredBy  String    @map("id_user_offered_by")
+  answeredAt DateTime? @map("answered_at") @db.Timestamp(6)
+  answeredBy String?   @map("id_user_answered_by")
+
+  slot           Slot     @relation(fields: [slotId], references: [id])
+  waitlist       Waitlist @relation(fields: [waitlistId], references: [id])
+  offeredByUser  User     @relation("OfferOfferedBy", fields: [offeredBy], references: [id])
+  answeredByUser User?    @relation("OfferAnsweredBy", fields: [answeredBy], references: [id])
+
+  @@unique([slotId, patientId])
+  @@unique([slotId, order])
+  @@map("offers")
+}

@@ -1,0 +1,1 @@
+export const RELEASE_MINIMUM_MINUTES = 60;

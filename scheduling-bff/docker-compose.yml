@@ -1,0 +1,21 @@
+name: scheduling-bff
+
+services:
+  bff:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3003}:4002"
+    environment:
+      NODE_ENV: production
+      PORT: 4002
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY}
+      JWT_KEY_ID: ${JWT_KEY_ID:-k1}
+      CORE_SERVICE_URL: ${CORE_SERVICE_URL:-http://host.docker.internal:3001}
+      NOTIFICATIONS_SERVICE_URL: ${NOTIFICATIONS_SERVICE_URL:-http://host.docker.internal:3002}
+      UPSTREAM_TIMEOUT_MS: ${UPSTREAM_TIMEOUT_MS:-4000}
+      UPSTREAM_RETRIES: ${UPSTREAM_RETRIES:-2}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

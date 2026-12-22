@@ -1,0 +1,11 @@
+name: scheduling-front
+
+services:
+  front:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_BFF_URL: ${NEXT_PUBLIC_BFF_URL:-http://localhost:3003/api/v1}
+    restart: unless-stopped
+    ports:
+      - "3000:3002"

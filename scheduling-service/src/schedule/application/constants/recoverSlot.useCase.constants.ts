@@ -1,0 +1,1 @@
+export const RECOVERED_SLOT_CONSULTATION_TYPE = 1;

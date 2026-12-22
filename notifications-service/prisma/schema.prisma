@@ -1,0 +1,34 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/shared/infrastructure/database/prisma/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Reminder {
+  id              BigInt   @id @default(autoincrement()) @map("id_reminder")
+  appointmentId   String   @unique @map("id_appointment")
+  patientId       String   @map("patient_id")
+  identifierType  Int      @map("id_identifier_type") @db.SmallInt
+  centerId        String   @map("id_center")
+  appointmentDate DateTime @map("appointment_date") @db.Date
+
+  appointmentStartsAt DateTime  @map("appointment_starts_at") @db.Timestamp(6)
+  professional        String
+  specialty           String
+  room                String
+  noShows90d          Int       @map("no_shows_90d") @db.SmallInt
+  noShowRisk          Boolean   @map("no_show_risk")
+  status              String    @default("pending")
+  channel             String?
+  deliveryReference   String?   @map("delivery_reference")
+  createdAt           DateTime  @map("created_at") @db.Timestamp(6)
+  sentAt              DateTime? @map("sent_at") @db.Timestamp(6)
+  sentBy              String?   @map("id_user_sent_by")
+
+  @@index([centerId, appointmentDate, noShows90d(sort: Desc), appointmentStartsAt, appointmentId], map: "reminders_queue_idx")
+  @@map("reminders")
+}

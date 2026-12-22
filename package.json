@@ -1,0 +1,8 @@
+{
+  "name": "agenda-ambulatoria",
+  "private": true,
+  "scripts": {
+    "db:reset": "npm --prefix scheduling-service run db:reset && npm --prefix notifications-service run db:reset",
+    "reset": "npm run db:reset"
+  }
+}

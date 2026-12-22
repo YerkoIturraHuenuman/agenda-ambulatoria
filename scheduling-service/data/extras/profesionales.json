@@ -1,0 +1,10 @@
+[
+  { "id": "PROF-01", "nombre": "Dra. Isabel Fuentes (ficticia)" },
+  { "id": "PROF-02", "nombre": "Dr. Matías Araya (ficticio)" },
+  { "id": "PROF-03", "nombre": "Dr. Tomás Bravo (ficticio)" },
+  { "id": "PROF-04", "nombre": "Dra. Javiera Olivares (ficticia)" },
+  { "id": "PROF-05", "nombre": "Dra. Francisca Núñez (ficticia)" },
+  { "id": "PROF-06", "nombre": "Dr. Andrés Maldonado (ficticio)" },
+  { "id": "PROF-07", "nombre": "Dra. Valentina Cortés (ficticia)" },
+  { "id": "PROF-08", "nombre": "Dr. Sebastián Lagos (ficticio)" }
+]
